@@ -24,7 +24,15 @@ const io = new Server(server, {
 
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Auto-create uploads folder for Render
+const uploadsPath = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsPath)) {
+  fs.mkdirSync(uploadsPath);
+  console.log('Created uploads directory');
+}
+
+app.use('/uploads', express.static(uploadsPath));
 
 // DB Connection
 const MONGO_URI = process.env.MONGODB_URI || 'mongodb+srv://takshitedu_db_user:Sr9nzq5vBnKoHROg@cluster.hi18dan.mongodb.net/?appName=Cluster';
