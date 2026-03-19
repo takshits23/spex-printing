@@ -43,7 +43,7 @@ mongoose.connect(MONGO_URI)
 // Multer Storage
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/');
+    cb(null, uploadsPath);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -205,8 +205,13 @@ app.post('/reject-job', async (req, res) => {
 
 app.post('/upload-file', upload.single('file'), async (req, res) => {
   try {
+    if (!req.file) {
+      console.error('File Upload Error: No file received in req.file');
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
     const { jobId, copies, color, paperSize } = req.body;
     const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    console.log(`Document upload success: ${req.file.filename} for job ${jobId}`);
     
     // Calculate amount
     const printJob = await PrintJob.findById(jobId).populate('shopId');
@@ -227,6 +232,7 @@ app.post('/upload-file', upload.single('file'), async (req, res) => {
     io.to(job.shopId.toString()).emit('file-uploaded', job);
     res.json(job);
   } catch (err) {
+    console.error('Document upload final error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -312,33 +318,51 @@ app.get('/job/:id', async (req, res) => {
 
 app.post('/upload-qr', upload.single('qr'), async (req, res) => {
   try {
+    if (!req.file) {
+      console.error('QR Upload Error: No file received');
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
     const { shopId } = req.body;
     const qrCodeUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    console.log(`QR Upload success: ${req.file.filename} for shop ${shopId}`);
     const shop = await Shop.findByIdAndUpdate(shopId, { qrCodeUrl }, { new: true });
     res.json(shop);
   } catch (err) {
+    console.error('QR Upload final error:', err);
     res.status(500).json({ error: err.message });
   }
 });
 
 app.post('/api/user/upload-avatar', upload.single('avatar'), async (req, res) => {
   try {
+    if (!req.file) {
+      console.error('User Avatar Upload Error: No file received');
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
     const { userId } = req.body;
     const avatar = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    console.log(`User avatar upload success: ${req.file.filename} for user ${userId}`);
     const user = await User.findByIdAndUpdate(userId, { avatar }, { new: true });
     res.json(user);
   } catch (err) {
+    console.error('User Avatar upload final error:', err);
     res.status(500).json({ error: err.message });
   }
 });
 
 app.post('/api/shop/upload-avatar', upload.single('avatar'), async (req, res) => {
   try {
+    if (!req.file) {
+      console.error('Shop Avatar Upload Error: No file received');
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
     const { shopId } = req.body;
     const avatarUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    console.log(`Shop avatar upload success: ${req.file.filename} for shop ${shopId}`);
     const shop = await Shop.findByIdAndUpdate(shopId, { avatarUrl }, { new: true });
     res.json(shop);
   } catch (err) {
+    console.error('Shop Avatar upload final error:', err);
     res.status(500).json({ error: err.message });
   }
 });
